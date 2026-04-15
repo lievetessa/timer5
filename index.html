@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<title>Focus Timer</title>
+
+<style>
+body {
+  font-family: Aptos, Arial, sans-serif;
+  text-align: center;
+  background: #f7f7f7;
+  margin: 0;
+  padding: 30px;
+}
+
+h1 {
+  font-size: 28px;
+  margin-bottom: 20px;
+}
+
+/* ===== LAYOUT ===== */
+.grid {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.top-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.section {
+  padding: 14px;
+  border-radius: 14px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.focus-section { background: #ffe5e5; }
+.pause-section { background: #e7f8ee; }
+.custom-section { background: #ffe6f0; }
+
+h2 {
+  font-size: 16px;
+  margin: 6px 0 12px;
+}
+
+/* ===== BUTTONS ===== */
+button {
+  margin: 4px;
+  padding: 10px 14px;
+  font-size: 14px;
+  border: none;
+  border-radius: 10px;
+  color: white;
+  cursor: pointer;
+}
+
+.btn10, .btn20, .btn30 { background: #d62828; }
+.pause-btn { background: #2ecc71; }
+.custom-btn { background: #b0004f; }
+
+/* RUNNING BUTTONS (NIEUW) */
+.running-controls {
+  display: none;
+  margin-top: 15px;
+  gap: 10px;
+}
+
+body.running .running-controls {
+  display: flex;
+  justify-content: center;
+}
+
+.pause-run-btn {
+  background: #f7c6d0;
+  color: #333;
+  font-weight: 600;
+}
+
+.cancel-run-btn {
+  background: #f3a6b6;
+  color: #333;
+  font-weight: 600;
+}
+
+/* ===== INPUTS ===== */
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  font-size: 14px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+}
+
+.row input {
+  flex: 1;
+  width: auto;
+}
+
+/* ===== CLOCK ===== */
+#display {
+  font-size: 60px;
+  font-weight: 700;
+  margin-top: 25px;
+  color: #d63384;
+}
+
+body.running {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+body.running .grid,
+body.running h1,
+body.running #log,
+body.running h3 {
+  display: none;
+}
+
+body.running #display {
+  font-size: 180px;
+  margin-top: 0;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* TASK (BELANGRIJK: zichtbaar tijdens run) */
+#taskDisplay {
+  display: none;
+  font-size: 18px;
+  color: #555;
+  margin-top: 10px;
+}
+
+body.running #taskDisplay {
+  display: block;
+}
+
+/* ===== PROGRESS BAR ===== */
+#barContainer {
+  width: 80%;
+  height: 10px;
+  background: #f1f1f1;
+  margin: 20px auto;
+  border-radius: 20px;
+  overflow: hidden;
+  opacity: 0;
+}
+
+#barContainer.active {
+  opacity: 1;
+}
+
+#bar {
+  height: 100%;
+  width: 100%;
+  background: #f8c1d2; /* licht roze */
+  transition: width 1s linear;
+}
+
+/* ===== LOG ===== */
+#log {
+  max-width: 420px;
+  margin: 20px auto;
+  text-align: left;
+  background: white;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+}
+
+.log-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.log-time {
+  font-size: 11px;
+  color: #888;
+  margin-right: 8px;
+}
+
+.delete {
+  background: none;
+  border: none;
+  color: red;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* FLASH */
+.flash-red {
+  animation: redFlash 0.4s infinite;
+}
+
+@keyframes redFlash {
+  0% { background: #f7f7f7; }
+  50% { background: red; }
+  100% { background: #f7f7f7; }
+}
+
+.flash-green {
+  animation: greenFlash 1s infinite;
+}
+
+@keyframes greenFlash {
+  0% { background: #e7f8ee; }
+  50% { background: #2ecc71; }
+  100% { background: #e7f8ee; }
+}
+</style>
+</head>
+
+<body>
+
+<h1>Focus Timer</h1>
+
+<div class="grid">
+
+  <div class="top-row">
+
+    <div class="section focus-section">
+      <h2>Focus</h2>
+      <input id="taskFocus" placeholder="Wat ga je doen?">
+      <button class="btn10" onclick="start(10,'timer')">10</button>
+      <button class="btn20" onclick="start(20,'timer')">20</button>
+      <button class="btn30" onclick="start(30,'timer')">30</button>
+    </div>
+
+    <div class="section pause-section">
+      <h2>Pauze</h2>
+      <button class="pause-btn" onclick="start(5,'break')">5</button>
+      <button class="pause-btn" onclick="start(15,'break')">15</button>
+    </div>
+
+  </div>
+
+  <div class="section custom-section">
+    <h2>Aangepast</h2>
+
+    <input id="taskCustom" placeholder="Wat ga je doen?">
+
+    <div class="row">
+      <input id="min" placeholder="min">
+      <input id="sec" placeholder="sec">
+    </div>
+
+    <button class="custom-btn" onclick="custom()">Start</button>
+  </div>
+
+</div>
+
+<div id="display">00:00</div>
+
+<div id="taskDisplay"></div>
+
+<div id="barContainer">
+  <div id="bar"></div>
+</div>
+
+<!-- RUNNING CONTROLS -->
+<div class="running-controls">
+  <button class="pause-run-btn" onclick="togglePause()">⏸ Pauze</button>
+  <button class="cancel-run-btn" onclick="cancelTimer()">✕ Stop</button>
+</div>
+
+<h3>Vandaag gedaan</h3>
+<div id="log"></div>
+
+<script>
+
+let interval;
+let timeLeft = 0;
+let totalTime = 0;
+let mode = "timer";
+let paused = false;
+
+/* START */
+function start(min, type) {
+  clearInterval(interval);
+  reset();
+
+  mode = type;
+
+  let task = document.getElementById("taskFocus").value || "Focus taak";
+  if(type === "break") task = "Pauze";
+
+  timeLeft = min * 60;
+  totalTime = timeLeft;
+
+  document.body.classList.add("running");
+
+  document.getElementById("taskDisplay").textContent = task;
+  document.getElementById("barContainer").classList.add("active");
+
+  update();
+
+  interval = setInterval(run, 1000);
+}
+
+/* CUSTOM */
+function custom() {
+  let m = parseInt(document.getElementById("min").value) || 0;
+  let s = parseInt(document.getElementById("sec").value) || 0;
+
+  let task = document.getElementById("taskCustom").value || "Custom taak";
+
+  let total = (m * 60) + s;
+  if(total <= 0) return;
+
+  clearInterval(interval);
+  reset();
+
+  mode = "timer";
+  timeLeft = total;
+  totalTime = total;
+
+  document.body.classList.add("running");
+
+  document.getElementById("taskDisplay").textContent = task;
+  document.getElementById("barContainer").classList.add("active");
+
+  update();
+
+  interval = setInterval(run, 1000);
+}
+
+/* LOOP */
+function run() {
+  if(paused) return;
+
+  timeLeft--;
+  update();
+
+  if(timeLeft <= 0) {
+    clearInterval(interval);
+    saveLog(document.getElementById("taskDisplay").textContent, Math.ceil(totalTime/60));
+    finish();
+  }
+}
+
+/* PAUSE */
+function togglePause() {
+  paused = !paused;
+}
+
+/* CANCEL */
+function cancelTimer() {
+  clearInterval(interval);
+  reset();
+}
+
+/* UPDATE */
+function update() {
+  let m = Math.floor(timeLeft / 60);
+  let s = timeLeft % 60;
+
+  document.getElementById("display").textContent =
+    String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+
+  document.getElementById("bar").style.width =
+    (timeLeft / totalTime) * 100 + "%";
+}
+
+/* FINISH */
+function finish() {
+  document.body.classList.remove("running");
+
+  if(mode === "timer") {
+    document.body.classList.add("flash-red");
+  } else {
+    document.body.classList.add("flash-green");
+  }
+}
+
+/* RESET */
+function reset() {
+  paused = false;
+  document.body.className = "";
+  document.getElementById("barContainer").classList.remove("active");
+  document.getElementById("taskDisplay").textContent = "";
+}
+
+/* LOG */
+function saveLog(task, duration) {
+  let logs = JSON.parse(localStorage.getItem("logs") || "[]");
+
+  logs.unshift({
+    id: Date.now(),
+    task,
+    duration,
+    time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})
+  });
+
+  localStorage.setItem("logs", JSON.stringify(logs));
+  renderLog();
+}
+
+function deleteLog(id) {
+  let logs = JSON.parse(localStorage.getItem("logs") || "[]");
+  logs = logs.filter(l => l.id !== id);
+
+  localStorage.setItem("logs", JSON.stringify(logs));
+  renderLog();
+}
+
+function renderLog() {
+  let logs = JSON.parse(localStorage.getItem("logs") || "[]");
+
+  document.getElementById("log").innerHTML =
+    logs.map(l =>
+      `<div class="log-item">
+        <span><span class="log-time">${l.time}</span>${l.task} (${l.duration} min)</span>
+        <button class="delete" onclick="deleteLog(${l.id})">✕</button>
+      </div>`
+    ).join("");
+}
+
+/* CLICK = STOP FLASH */
+document.addEventListener("click", () => {
+  document.body.classList.remove("flash-red");
+  document.body.classList.remove("flash-green");
+});
+
+renderLog();
+
+</script>
+
+</body>
+</html>
